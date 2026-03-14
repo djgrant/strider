@@ -33,8 +33,14 @@ type JsonSchema = Record<string, unknown>
 
 const toolListeners = new Set<() => void>()
 const registeredToolNames = new Set<string>()
+let toolSnapshot: string[] = []
+
+function recomputeToolSnapshot(): void {
+  toolSnapshot = Array.from(registeredToolNames).sort((a, b) => a.localeCompare(b))
+}
 
 function emitToolChange(): void {
+  recomputeToolSnapshot()
   for (const listener of toolListeners) {
     listener()
   }
@@ -46,7 +52,7 @@ function subscribeTools(listener: () => void): () => void {
 }
 
 function getToolSnapshot(): string[] {
-  return Array.from(registeredToolNames).sort((a, b) => a.localeCompare(b))
+  return toolSnapshot
 }
 
 export function useRegisteredWebMcpToolNames(): string[] {

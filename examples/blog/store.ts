@@ -53,9 +53,12 @@ let posts: BlogPost[] = [
   },
 ]
 
+let postSummariesSnapshot: BlogPostSummary[] = posts.map(toSummary)
+
 const listeners = new Set<() => void>()
 
 function emitChange(): void {
+  postSummariesSnapshot = posts.map(toSummary)
   for (const listener of listeners) {
     listener()
   }
@@ -92,7 +95,7 @@ function requirePost(postId: string): BlogPost {
 }
 
 export function listPostSummariesSnapshot(): BlogPostSummary[] {
-  return posts.map(toSummary)
+  return postSummariesSnapshot
 }
 
 export function useBlogPosts(): BlogPostSummary[] {
