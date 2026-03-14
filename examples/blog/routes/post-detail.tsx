@@ -1,7 +1,6 @@
 import { useConnection } from '../../../src/index'
 import { useBlogPost } from '../store'
 import { PostDetailRoute } from '../strider'
-import { PostDetailWebMcp } from '../webmcp'
 
 export function PostDetail({ postId }: { postId: string }) {
   const post = useBlogPost(postId)
@@ -20,8 +19,6 @@ export function PostDetail({ postId }: { postId: string }) {
 
   return (
     <main className="container">
-      <PostDetailWebMcp />
-
       <article className="card" style={{ display: 'grid', gap: 14 }}>
         <header>
           <h1 style={{ margin: 0 }}>{post.title}</h1>

@@ -1,7 +1,7 @@
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { setNavigate } from './navigation'
-import { BlogWebMcpGlobals, useRegisteredWebMcpToolNames, useWebMcpAvailable } from './webmcp'
+import { BlogWebMcp, useRegisteredWebMcpToolNames, useWebMcpAvailable } from './webmcp'
 
 export function BlogAppShell() {
   const navigate = useNavigate()
@@ -15,7 +15,7 @@ export function BlogAppShell() {
 
   return (
     <>
-      <BlogWebMcpGlobals />
+      <BlogWebMcp />
 
       <header className="container">
         <div className="topbar">

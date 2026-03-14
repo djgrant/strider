@@ -152,14 +152,14 @@ Connections include a resolved `toPath` when Strider can derive the destination 
 The repo includes a runnable example in [`examples/blog`](/Users/coder/Repos/ai-experiments/strider/examples/blog):
 
 - [strider.ts](/Users/coder/Repos/ai-experiments/strider/examples/blog/strider.ts) decorates route objects with actions and connections
-- [webmcp.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/webmcp.tsx) registers route-local WebMCP tools (using `navigator.modelContext`)
+- [webmcp.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/webmcp.tsx) registers global, domain-focused WebMCP tools (using `navigator.modelContext`)
 - [post-list.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-list.tsx), [post-detail.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-detail.tsx), [post-create.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-create.tsx), and [post-edit.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-edit.tsx) consume `Route.useActions()` and `Route.useConnections()` directly
 
 The WebMCP layer exposes:
 
-- route-local action tools like `posts.publish`, `posts.delete`, `posts.create`, and `posts.update`
-- route-local navigation tools for semantic connections
-- global tools like `strider.blog.get_map`, `strider.blog.get_mcp_resource`, and `strider.blog.get_route`
+- `blog.posts.list` and `blog.posts.get` for minimal post discovery
+- `blog.posts.open_list`, `blog.posts.open`, and `blog.posts.open_editor` for in-app navigation
+- `blog.posts.create`, `blog.posts.update`, `blog.posts.set_status`, and `blog.posts.delete` for post mutations
 
 ### Run the demo
 

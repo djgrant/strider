@@ -14,6 +14,7 @@ export interface BlogPostSummary {
   title: string
   excerpt: string
   status: BlogPost['status']
+  tags: string[]
 }
 
 export interface CreatePostInput {
@@ -81,6 +82,7 @@ function toSummary(post: BlogPost): BlogPostSummary {
     title: post.title,
     excerpt: post.body.slice(0, 72),
     status: post.status,
+    tags: post.tags,
   }
 }
 
@@ -96,6 +98,10 @@ function requirePost(postId: string): BlogPost {
 
 export function listPostSummariesSnapshot(): BlogPostSummary[] {
   return postSummariesSnapshot
+}
+
+export function getBlogPostSnapshot(postId: string): BlogPost | null {
+  return getPostSnapshot(postId)
 }
 
 export function useBlogPosts(): BlogPostSummary[] {
@@ -162,6 +168,30 @@ export async function publishBlogPost(postId: string): Promise<{ publishedAt: st
 
   emitChange()
   return { publishedAt }
+}
+
+export async function setBlogPostStatus(postId: string, status: BlogPost['status']): Promise<void> {
+  const post = requirePost(postId)
+
+  if (post.status === status) {
+    return
+  }
+
+  if (status === 'published') {
+    await publishBlogPost(postId)
+    return
+  }
+
+  posts = posts.map((currentPost) => {
+    if (currentPost.id !== postId) {
+      return currentPost
+    }
+
+    const { publishedAt: _publishedAt, ...rest } = currentPost
+    return { ...rest, status: 'draft' }
+  })
+
+  emitChange()
 }
 
 export async function deleteBlogPost(postId: string): Promise<void> {

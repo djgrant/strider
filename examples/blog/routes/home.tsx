@@ -33,7 +33,7 @@ export function Home() {
           <div className="card subtle">
             <h2>Registered Tools</h2>
             {tools.length === 0 ? (
-              <p className="muted">No tools registered yet. Navigate into the app routes.</p>
+              <p className="muted">No tools registered yet.</p>
             ) : (
               <ul className="list">
                 {tools.map((name) => (
@@ -55,4 +55,3 @@ export function Home() {
     </main>
   )
 }
-

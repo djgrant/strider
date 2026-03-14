@@ -2,7 +2,6 @@ import type { MouseEvent } from 'react'
 import { useConnection } from '../../../src/index'
 import { useBlogPosts, type BlogPostSummary } from '../store'
 import { PostListRoute } from '../strider'
-import { PostListWebMcp } from '../webmcp'
 
 function PostRow({ post }: { post: BlogPostSummary }) {
   const { viewPost } = PostListRoute.useConnections()
@@ -36,8 +35,6 @@ export function PostList() {
 
   return (
     <main className="container">
-      <PostListWebMcp />
-
       <div className="card">
         <div className="row">
           <h1>Posts</h1>

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useConnection } from '../../../src/index'
 import { PostCreateRoute } from '../strider'
-import { PostCreateWebMcp } from '../webmcp'
 
 export function PostCreate() {
   const { create } = PostCreateRoute.useActions()
@@ -15,8 +14,6 @@ export function PostCreate() {
 
   return (
     <main className="container">
-      <PostCreateWebMcp />
-
       <div className="card">
         <div className="row">
         <h1>New Post</h1>

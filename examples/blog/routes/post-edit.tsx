@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useConnection } from '../../../src/index'
 import { useBlogPost } from '../store'
 import { PostEditRoute } from '../strider'
-import { PostEditWebMcp } from '../webmcp'
 
 export function PostEdit({ postId }: { postId: string }) {
   const post = useBlogPost(postId)
@@ -31,8 +30,6 @@ export function PostEdit({ postId }: { postId: string }) {
 
   return (
     <main className="container">
-      <PostEditWebMcp />
-
       <div className="card">
         <div className="row">
         <h1>Edit Post</h1>
