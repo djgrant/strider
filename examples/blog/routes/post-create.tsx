@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useConnection } from '../../../src/index.js'
+import { useConnection } from '../../../src/index'
 import { PostCreateRoute } from '../strider'
 import { PostCreateWebMcp } from '../webmcp'
 
@@ -14,22 +14,23 @@ export function PostCreate() {
   const [tags, setTags] = useState('agents,webmcp')
 
   return (
-    <main style={{ display: 'grid', gap: 16 }}>
+    <main className="container">
       <PostCreateWebMcp />
 
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="card">
+        <div className="row">
         <h1>New Post</h1>
-        <button type="button" onClick={backLink.navigate}>
+        <button type="button" className="button" onClick={backLink.navigate}>
           Back to Posts
         </button>
-      </header>
+        </div>
 
-      <label style={{ display: 'grid', gap: 6 }}>
+      <label className="field">
         <span>Title</span>
         <input value={title} onChange={(event) => setTitle(event.target.value)} />
       </label>
 
-      <label style={{ display: 'grid', gap: 6 }}>
+      <label className="field">
         <span>Body</span>
         <textarea
           rows={8}
@@ -38,13 +39,14 @@ export function PostCreate() {
         />
       </label>
 
-      <label style={{ display: 'grid', gap: 6 }}>
+      <label className="field">
         <span>Tags</span>
         <input value={tags} onChange={(event) => setTags(event.target.value)} />
       </label>
 
       <button
         type="button"
+        className="button primary"
         disabled={mutation.isPending}
         onClick={() =>
           mutation.mutate({
@@ -59,6 +61,7 @@ export function PostCreate() {
       >
         {mutation.isPending ? 'Creating…' : 'Create Draft'}
       </button>
+      </div>
     </main>
   )
 }

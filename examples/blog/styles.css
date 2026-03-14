@@ -1,0 +1,235 @@
+:root {
+  color-scheme: light dark;
+  --bg: #0b0d12;
+  --panel: #121726;
+  --panel-2: #0f1422;
+  --text: #e7eaf0;
+  --muted: #a6b0c3;
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #7aa2ff;
+  --danger: #ff6b6b;
+  --ok: #52d08e;
+  --warn: #ffcc66;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f7fb;
+    --panel: #ffffff;
+    --panel-2: #f1f4fb;
+    --text: #111827;
+    --muted: #4b5563;
+    --border: rgba(17, 24, 39, 0.12);
+    --accent: #3b82f6;
+    --danger: #dc2626;
+    --ok: #16a34a;
+    --warn: #b45309;
+  }
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+    'Apple Color Emoji', 'Segoe UI Emoji';
+  background: radial-gradient(1200px 800px at 10% 10%, rgba(122, 162, 255, 0.18), transparent 45%),
+    radial-gradient(1200px 800px at 80% 0%, rgba(82, 208, 142, 0.12), transparent 45%), var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: inherit;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.9em;
+}
+
+.container {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 28px 16px 48px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel), transparent 12%);
+  position: sticky;
+  top: 12px;
+  backdrop-filter: blur(10px);
+}
+
+.topbar a {
+  text-decoration: none;
+}
+
+.topbar .left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.brand {
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel);
+  padding: 18px;
+}
+
+.card.subtle {
+  background: var(--panel-2);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 700px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.button.primary {
+  border-color: color-mix(in srgb, var(--accent), var(--border) 30%);
+  background: color-mix(in srgb, var(--accent), transparent 78%);
+}
+
+.button.danger {
+  border-color: color-mix(in srgb, var(--danger), var(--border) 30%);
+  background: color-mix(in srgb, var(--danger), transparent 84%);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.status::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.status.ok::before {
+  background: var(--ok);
+}
+
+.status.warn::before {
+  background: var(--warn);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field input,
+.field textarea {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel), transparent 10%);
+  color: inherit;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.posts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.post {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--panel), transparent 10%);
+  display: grid;
+  gap: 10px;
+}
+
+.post h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.post .meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+

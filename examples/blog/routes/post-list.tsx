@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { useConnection } from '../../../src/index.js'
+import { useConnection } from '../../../src/index'
 import { useBlogPosts, type BlogPostSummary } from '../store'
 import { PostListRoute } from '../strider'
 import { PostListWebMcp } from '../webmcp'
@@ -9,10 +9,13 @@ function PostRow({ post }: { post: BlogPostSummary }) {
   const view = useConnection(viewPost, { postId: post.id })
 
   return (
-    <li style={{ border: '1px solid #ddd', borderRadius: 8, padding: 12 }}>
-      <h2 style={{ marginTop: 0 }}>{post.title}</h2>
-      <p>{post.excerpt}</p>
-      <p>Status: {post.status}</p>
+    <li className="post">
+      <h2>{post.title}</h2>
+      <p style={{ margin: 0 }}>{post.excerpt}</p>
+      <div className="meta">
+        <span>Status: {post.status}</span>
+        <span>Id: {post.id}</span>
+      </div>
       <a
         href={view.href}
         onClick={(event: MouseEvent<HTMLAnchorElement>) => {
@@ -32,21 +35,23 @@ export function PostList() {
   const createRoute = useConnection(createPost)
 
   return (
-    <main style={{ display: 'grid', gap: 16 }}>
+    <main className="container">
       <PostListWebMcp />
 
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1>Posts</h1>
-        <button type="button" onClick={createRoute.navigate}>
+      <div className="card">
+        <div className="row">
+          <h1>Posts</h1>
+          <button type="button" className="button primary" onClick={createRoute.navigate}>
           New Post
-        </button>
-      </header>
+          </button>
+        </div>
 
-      <ul style={{ display: 'grid', gap: 12, listStyle: 'none', padding: 0, margin: 0 }}>
+        <ul className="posts">
         {posts.map((post) => (
           <PostRow key={post.id} post={post} />
         ))}
-      </ul>
+        </ul>
+      </div>
     </main>
   )
 }

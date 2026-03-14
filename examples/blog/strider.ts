@@ -4,7 +4,7 @@ import {
   defineAction,
   StriderRegistry,
   withStriderRoute,
-} from '../../src/index.js'
+} from '../../src/index'
 import {
   createBlogPost,
   deleteBlogPost,

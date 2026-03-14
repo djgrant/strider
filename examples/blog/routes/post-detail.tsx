@@ -1,4 +1,4 @@
-import { useConnection } from '../../../src/index.js'
+import { useConnection } from '../../../src/index'
 import { useBlogPost } from '../store'
 import { PostDetailRoute } from '../strider'
 import { PostDetailWebMcp } from '../webmcp'
@@ -19,37 +19,47 @@ export function PostDetail({ postId }: { postId: string }) {
   }
 
   return (
-    <article style={{ display: 'grid', gap: 16 }}>
+    <main className="container">
       <PostDetailWebMcp />
 
-      <header>
-        <h1>{post.title}</h1>
-        <p>Status: {post.status}</p>
-        <p>Tags: {post.tags.join(', ')}</p>
-      </header>
+      <article className="card" style={{ display: 'grid', gap: 14 }}>
+        <header>
+          <h1 style={{ margin: 0 }}>{post.title}</h1>
+          <div className="meta">
+            <span>Status: {post.status}</span>
+            <span>Tags: {post.tags.join(', ')}</span>
+          </div>
+        </header>
 
-      <p>{post.body}</p>
+        <p style={{ margin: 0 }}>{post.body}</p>
 
-      <footer style={{ display: 'flex', gap: 8 }}>
-        <button type="button" onClick={backLink.navigate}>
+        <footer className="actions">
+          <button type="button" className="button" onClick={backLink.navigate}>
           Back
-        </button>
-        <button type="button" onClick={editLink.navigate}>
+          </button>
+          <button type="button" className="button" onClick={editLink.navigate}>
           Edit
-        </button>
+          </button>
 
-        <button
-          type="button"
-          disabled={publishMutation.isPending}
-          onClick={() => publishMutation.mutate({ postId })}
-        >
-          {publishMutation.isPending ? 'Publishing…' : 'Publish'}
-        </button>
+          <button
+            type="button"
+            className="button primary"
+            disabled={publishMutation.isPending}
+            onClick={() => publishMutation.mutate({ postId })}
+          >
+            {publishMutation.isPending ? 'Publishing…' : 'Publish'}
+          </button>
 
-        <button type="button" disabled={del.isPending} onClick={() => del.mutate({ postId })}>
-          {del.isPending ? 'Deleting…' : 'Delete'}
-        </button>
-      </footer>
-    </article>
+          <button
+            type="button"
+            className="button danger"
+            disabled={del.isPending}
+            onClick={() => del.mutate({ postId })}
+          >
+            {del.isPending ? 'Deleting…' : 'Delete'}
+          </button>
+        </footer>
+      </article>
+    </main>
   )
 }

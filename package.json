@@ -6,6 +6,9 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "dev:blog": "vite --config examples/blog/vite.config.ts",
+    "build:blog": "vite build --config examples/blog/vite.config.ts",
+    "preview:blog": "vite preview --config examples/blog/vite.config.ts",
     "smoke:blog": "tsx examples/blog/smoke.ts",
     "typecheck": "tsc --noEmit"
   },
@@ -18,16 +21,16 @@
     "zod": "^3.0.0 || ^4.0.0"
   },
   "devDependencies": {
-    "@mcp-b/global": "^2.2.0",
-    "@mcp-b/react-webmcp": "^2.2.0",
     "@tanstack/react-router": "^1.167.0",
     "@types/node": "^25.5.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.0.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "tsx": "^4.21.0",
     "typescript": "^5.0.0",
+    "vite": "^6.4.0",
     "zod": "^3.25.76"
   }
 }

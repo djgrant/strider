@@ -149,17 +149,28 @@ Connections include a resolved `toPath` when Strider can derive the destination 
 
 ## WebMCP Example
 
-The repo includes a full working example in [`examples/blog`](/Users/coder/Repos/ai-experiments/strider/examples/blog):
+The repo includes a runnable example in [`examples/blog`](/Users/coder/Repos/ai-experiments/strider/examples/blog):
 
 - [strider.ts](/Users/coder/Repos/ai-experiments/strider/examples/blog/strider.ts) decorates route objects with actions and connections
-- [webmcp.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/webmcp.tsx) registers route-local WebMCP tools and resources
+- [webmcp.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/webmcp.tsx) registers route-local WebMCP tools (using `navigator.modelContext`)
 - [post-list.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-list.tsx), [post-detail.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-detail.tsx), [post-create.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-create.tsx), and [post-edit.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-edit.tsx) consume `Route.useActions()` and `Route.useConnections()` directly
 
 The WebMCP layer exposes:
 
 - route-local action tools like `posts.publish`, `posts.delete`, `posts.create`, and `posts.update`
 - route-local navigation tools for semantic connections
-- resources at `strider://blog/map`, `strider://blog/mcp`, and `strider://routes/{routeId}`
+- global tools like `strider.blog.get_map`, `strider.blog.get_mcp_resource`, and `strider.blog.get_route`
+
+### Run the demo
+
+```sh
+npm install
+npm run dev:blog
+```
+
+Then open the URL Vite prints (typically `http://localhost:5173`).
+
+If your browser does not expose `navigator.modelContext`, enable WebMCP using the spec + the Chrome 146 guide you linked in the prompt.
 
 ## Repo Commands
 
@@ -168,6 +179,7 @@ npm install
 npm run typecheck
 npm run build
 npm run smoke:blog
+npm run dev:blog
 ```
 
 `smoke:blog` verifies that the example map and MCP resource generate successfully.

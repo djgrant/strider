@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useConnection } from '../../../src/index.js'
+import { useConnection } from '../../../src/index'
 import { useBlogPost } from '../store'
 import { PostEditRoute } from '../strider'
 import { PostEditWebMcp } from '../webmcp'
@@ -30,22 +30,23 @@ export function PostEdit({ postId }: { postId: string }) {
   }
 
   return (
-    <main style={{ display: 'grid', gap: 16 }}>
+    <main className="container">
       <PostEditWebMcp />
 
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="card">
+        <div className="row">
         <h1>Edit Post</h1>
-        <button type="button" onClick={detailLink.navigate}>
+        <button type="button" className="button" onClick={detailLink.navigate}>
           Back to Post
         </button>
-      </header>
+        </div>
 
-      <label style={{ display: 'grid', gap: 6 }}>
+      <label className="field">
         <span>Title</span>
         <input value={title} onChange={(event) => setTitle(event.target.value)} />
       </label>
 
-      <label style={{ display: 'grid', gap: 6 }}>
+      <label className="field">
         <span>Body</span>
         <textarea
           rows={8}
@@ -54,13 +55,14 @@ export function PostEdit({ postId }: { postId: string }) {
         />
       </label>
 
-      <label style={{ display: 'grid', gap: 6 }}>
+      <label className="field">
         <span>Tags</span>
         <input value={tags} onChange={(event) => setTags(event.target.value)} />
       </label>
 
       <button
         type="button"
+        className="button primary"
         disabled={mutation.isPending}
         onClick={() =>
           mutation.mutate({
@@ -76,6 +78,7 @@ export function PostEdit({ postId }: { postId: string }) {
       >
         {mutation.isPending ? 'Saving…' : 'Save Changes'}
       </button>
+      </div>
     </main>
   )
 }

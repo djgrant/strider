@@ -1,4 +1,4 @@
-import { generateStriderMap, toMcpResource } from '../../src/index.js'
+import { generateStriderMap, toMcpResource } from '../../src/index'
 import { registry } from './strider'
 
 // Serve at /.well-known/mcp or /api/mcp
