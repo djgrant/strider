@@ -1,146 +1,170 @@
 # Strider
 
-`@strider/core` is a TypeScript companion library for TanStack Router apps.
+`@strider/core` is a TypeScript companion library for TanStack Router apps that want a machine-readable semantic layer.
 
-It makes **navigation intent** and **state-changing operations** first-class and generates a machine-readable semantic interface that AI agents can use to understand and operate your app safely.
+It lets you define:
 
-## Why Strider?
+- typed actions with Zod input/output schemas
+- semantic route connections like `view`, `edit`, `create`, and `back`
+- a generated Strider map that can be exposed to agents or bridged into WebMCP
 
-UI trees are great for humans, but AI agents need a stable semantic model:
+## Current API
 
-- What routes exist?
-- Where can I navigate from here?
-- What actions can I execute, and with what input/output shape?
+Strider currently exports:
 
-Strider gives you that model through three concepts:
+- `defineAction`
+- `defineConnection`
+- `StriderRegistry`
+- `globalRegistry`
+- `generateStriderMap`
+- `toMcpResource`
+- `useConnection`
+- `resolveConnectionHref`
 
-## Core concepts
+`generateStriderMap` serializes Zod schemas to JSON Schema draft-07 using `zod-to-json-schema`.
 
-### 1) Actions
+## Install
 
-**Actions** are typed contracts between a trigger (button/form/etc.) and a handler (mutation/server action/etc.).
+```sh
+npm install @strider/core zod
+```
 
-The contract itself is what an AI reads:
+If you use `useConnection`, you also need TanStack Router and React in your app.
 
-- id / name / description
-- input schema
-- output schema
-- optional handler
-
-### 2) Connections
-
-**Connections** model semantic navigation relationships between routes.
-
-They are more than links—they encode intent and meaning:
-
-- `view`, `edit`, `create`, `delete`, `navigate`, `back`, etc.
-- source route (`from`) and destination route (`to`)
-- parameter descriptions
-
-### 3) StriderMap
-
-**StriderMap** is the generated, machine-readable overlay of your app surface:
-
-- all routes
-- actions per route
-- connections per route
-- flat indexes for fast lookup by action/connection id
-
-## Quick start
+## Quick Start
 
 ```ts
+import { z } from 'zod'
 import {
+  StriderRegistry,
   defineAction,
   defineConnection,
-  StriderRegistry,
   generateStriderMap,
+  toMcpResource,
 } from '@strider/core'
 
 const registry = new StriderRegistry()
 
-registry.registerRoute('post-list', 'Browse all blog posts')
-registry.registerRoute('post-detail', 'Read a single blog post')
-
-const createPostAction = defineAction<{ title: string; body: string }, { postId: string }>({
-  id: 'posts.create',
-  name: 'Create post',
-  description: 'Create a new blog post',
-  input: {
-    properties: {
-      title: { type: 'string', description: 'Post title' },
-      body: { type: 'string', description: 'Post body markdown' },
-    },
-    required: ['title', 'body'],
-  },
-  output: {
-    properties: {
-      postId: { type: 'string', description: 'Created post id' },
-    },
-    required: ['postId'],
-  },
+registry.registerRoute('post-list', {
+  description: 'Browse all blog posts',
+  path: '/posts',
 })
 
-const viewPostConnection = defineConnection({
+registry.registerRoute('post-detail', {
+  description: 'Read a single post',
+  path: '/posts/:postId',
+})
+
+const publishPost = defineAction({
+  id: 'posts.publish',
+  description: 'Publish a draft post',
+  input: z.object({
+    postId: z.string().describe('The post to publish'),
+  }),
+  output: z.object({
+    publishedAt: z.string().datetime(),
+  }),
+  hook: (fn) => ({
+    mutateAsync: fn(async ({ postId }) => {
+      return {
+        publishedAt: new Date().toISOString(),
+      }
+    }),
+  }),
+  agent: (hook) => ({
+    execute: hook.mutateAsync,
+  }),
+})
+
+const listToDetail = defineConnection({
   id: 'post-list.to-post-detail',
   from: 'post-list',
   to: 'post-detail',
   relation: 'view',
   description: 'Open a post from the list',
-  params: {
-    postId: 'The id of the post to open',
-  },
+  params: z.object({
+    postId: z.string(),
+  }),
 })
 
-registry.registerAction('post-list', createPostAction)
-registry.registerConnection(viewPostConnection)
+registry.registerAction('post-detail', publishPost)
+registry.registerConnection(listToDetail)
 
 const striderMap = generateStriderMap(registry)
+const mcpResource = toMcpResource(striderMap)
 ```
 
-## Conceptual output
+## Generated Map Shape
 
-`generateStriderMap(registry)` returns JSON shaped like:
+`generateStriderMap(registry)` returns a serialized structure with routes, actions, and connections:
 
 ```json
 {
-  "version": "0.1.0",
-  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "version": "0.6.0",
+  "generatedAt": "2026-03-14T12:00:00.000Z",
   "routes": [
     {
-      "routeId": "post-list",
-      "description": "Browse all blog posts",
+      "routeId": "post-detail",
+      "path": "/posts/:postId",
+      "description": "Read a single post",
       "actions": [
         {
-          "id": "posts.create",
-          "name": "Create post",
-          "description": "Create a new blog post"
+          "id": "posts.publish",
+          "description": "Publish a draft post",
+          "key": ["posts.publish"],
+          "input": {
+            "type": "object",
+            "properties": {
+              "postId": { "type": "string" }
+            },
+            "required": ["postId"],
+            "additionalProperties": false
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "publishedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": ["publishedAt"],
+            "additionalProperties": false
+          }
         }
       ],
-      "connections": [
-        {
-          "id": "post-list.to-post-detail",
-          "from": "post-list",
-          "to": "post-detail",
-          "relation": "view"
-        }
-      ]
+      "connections": []
     }
-  ],
-  "actionIndex": {
-    "posts.create": { "id": "posts.create" }
-  },
-  "connectionIndex": {
-    "post-list.to-post-detail": { "id": "post-list.to-post-detail" }
-  }
+  ]
 }
 ```
 
-## Agent use case
+Connections also carry `toPath` when the destination route has a registered `path`, which is what `useConnection` and `resolveConnectionHref` use to build real URLs.
 
-Expose a map endpoint (or generate at runtime/build time), then let agents:
+## WebMCP Example
 
-1. Query the map to discover the full traversable app surface.
-2. Follow semantic route connections with known intent.
-3. Execute structured actions with validated input/output contracts.
+The repo includes a full blog example under [`examples/blog`](./examples/blog) that shows three layers working together:
 
-This turns your TanStack Router app into a predictable semantic interface for humans and AI systems.
+1. `examples/blog/strider.ts`
+   Defines routes, actions, and semantic connections.
+2. `examples/blog/webmcp.tsx`
+   Bridges those definitions into WebMCP with `@mcp-b/global` and `@mcp-b/react-webmcp`.
+3. `examples/blog/routes/*`
+   Uses the same Strider definitions from normal React route components.
+
+The example registers:
+
+- WebMCP tools for route-local actions like `posts.publish`, `posts.delete`, `posts.create`, and `posts.update`
+- WebMCP tools for semantic navigation connections like `post-list.to-post-detail`
+- WebMCP resources at `strider://blog/map`, `strider://blog/mcp`, and `strider://routes/{routeId}`
+
+## Repo Commands
+
+```sh
+npm install
+npm run typecheck
+npm run build
+npm run smoke:blog
+```
+
+`smoke:blog` verifies that the example map and MCP resource are generated successfully.

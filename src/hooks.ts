@@ -1,19 +1,7 @@
-import { useMutation, type UseMutationResult } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { ZodTypeAny, z } from 'zod'
-import type { ActionDefinition, ConnectionDefinition } from './types.js'
+import type { ConnectionDefinition } from './types.js'
 
-// useAction — wraps the action's handler in useMutation. Types flow from the action definition.
-export function useAction<TInput extends ZodTypeAny, TOutput extends ZodTypeAny>(
-  action: ActionDefinition<TInput, TOutput>
-): UseMutationResult<z.infer<TOutput>, Error, z.infer<TInput>> {
-  return useMutation({
-    mutationKey: [action.id],
-    mutationFn: action.handler,
-  })
-}
-
-// useConnection — returns a typed navigate fn and href string
 export function useConnection<TParams extends ZodTypeAny>(
   connection: ConnectionDefinition<TParams>,
   ...args: [params: z.infer<TParams>]
@@ -26,26 +14,39 @@ export function useConnection<TParams extends ZodTypeAny>(
   ...args: [params: z.infer<TParams>] | []
 ): { navigate: () => void; href: string } {
   const navigate = useNavigate()
-  const params = args[0] as Record<string, string> | undefined
+  const params = args[0] as Record<string, string | number | boolean> | undefined
+  const href = resolveConnectionHref(connection, params)
 
   return {
-    href: buildHref(connection.to, params),
+    href,
     navigate: () => {
       void navigate({
-        to: connection.to,
-        ...(params ? { params } : {}),
+        to: href,
       })
     },
   }
 }
 
-function buildHref(to: string, params?: Record<string, string>): string {
+export function resolveConnectionHref(
+  connection: Pick<ConnectionDefinition, 'to' | 'toPath'>,
+  params?: Record<string, string | number | boolean>
+): string {
+  return buildHref(connection.toPath ?? connection.to, params)
+}
+
+function buildHref(to: string, params?: Record<string, string | number | boolean>): string {
+  const normalizedPath = to.startsWith('/') ? to : `/${to}`
+
   if (!params) {
-    return `/${to}`
+    return normalizedPath
   }
 
   return Object.entries(params).reduce(
-    (acc, [key, value]) => acc.replace(`:${key}`, value),
-    `/${to}`
+    (acc, [key, value]) =>
+      acc.replaceAll(`:${key}`, encodeURIComponent(String(value))).replaceAll(
+        `$${key}`,
+        encodeURIComponent(String(value))
+      ),
+    normalizedPath
   )
 }

@@ -1,4 +1,4 @@
-import { generateStriderMap } from '@strider/core'
+import { generateStriderMap } from '../../src/index.js'
 import { registry } from './strider'
 
 // Wire this up to any server route: Express, Hono, TanStack Start, etc.

@@ -7,14 +7,43 @@ import type {
 
 export class StriderRegistry {
   private readonly routes = new Map<string, RouteSemantics>()
-  private readonly actions = new Map<string, ActionDefinition<ZodTypeAny, ZodTypeAny>>()
+  private readonly actions = new Map<
+    string,
+    ActionDefinition<ZodTypeAny, ZodTypeAny, unknown, unknown>
+  >()
 
-  registerRoute(routeId: string, description?: string): RouteSemantics {
+  private syncConnectionPaths(routeId: string, path?: string): void {
+    for (const route of this.routes.values()) {
+      for (const connection of route.connections) {
+        if (connection.to !== routeId) {
+          continue
+        }
+
+        if (path) {
+          connection.toPath = path
+          continue
+        }
+
+        delete connection.toPath
+      }
+    }
+  }
+
+  registerRoute(
+    routeId: string,
+    options?: string | { description?: string; path?: string }
+  ): RouteSemantics {
     const existing = this.routes.get(routeId)
+    const normalized = typeof options === 'string' ? { description: options } : options
 
     if (existing) {
-      if (description !== undefined) {
-        existing.description = description
+      if (normalized?.description !== undefined) {
+        existing.description = normalized.description
+      }
+
+      if (normalized?.path !== undefined) {
+        existing.path = normalized.path
+        this.syncConnectionPaths(routeId, normalized.path)
       }
 
       return existing
@@ -22,34 +51,56 @@ export class StriderRegistry {
 
     const semantics: RouteSemantics = {
       routeId,
-      ...(description !== undefined ? { description } : {}),
+      ...(normalized?.description !== undefined ? { description: normalized.description } : {}),
+      ...(normalized?.path !== undefined ? { path: normalized.path } : {}),
       actions: [],
       connections: [],
     }
 
     this.routes.set(routeId, semantics)
+    this.syncConnectionPaths(routeId, semantics.path)
 
     return semantics
   }
 
-  registerAction<TInput extends ZodTypeAny, TOutput extends ZodTypeAny>(
+  registerAction<
+    TInput extends ZodTypeAny,
+    TOutput extends ZodTypeAny,
+    THookResult,
+    TAgent,
+  >(
     routeId: string,
-    action: ActionDefinition<TInput, TOutput>
+    action: ActionDefinition<TInput, TOutput, THookResult, TAgent>
   ): void {
     const semantics = this.routes.get(routeId) ?? this.registerRoute(routeId)
     semantics.actions.push(action)
-    this.actions.set(action.id, action as ActionDefinition<ZodTypeAny, ZodTypeAny>)
+    this.actions.set(
+      action.id,
+      action as ActionDefinition<ZodTypeAny, ZodTypeAny, unknown, unknown>
+    )
   }
 
   registerConnection(connection: ConnectionDefinition): void {
     const semantics = this.routes.get(connection.from) ?? this.registerRoute(connection.from)
-    semantics.connections.push(connection)
+    const destination = this.routes.get(connection.to) ?? this.registerRoute(connection.to)
+
+    semantics.connections.push({
+      ...connection,
+      ...(destination.path ? { toPath: destination.path } : {}),
+    })
   }
 
-  getAction<TInput extends ZodTypeAny, TOutput extends ZodTypeAny>(
+  getAction<
+    TInput extends ZodTypeAny,
+    TOutput extends ZodTypeAny,
+    THookResult,
+    TAgent,
+  >(
     actionId: string
-  ): ActionDefinition<TInput, TOutput> | undefined {
-    return this.actions.get(actionId) as ActionDefinition<TInput, TOutput> | undefined
+  ): ActionDefinition<TInput, TOutput, THookResult, TAgent> | undefined {
+    return this.actions.get(actionId) as
+      | ActionDefinition<TInput, TOutput, THookResult, TAgent>
+      | undefined
   }
 
   getSemantics(routeId: string): RouteSemantics | undefined {

@@ -1,14 +1,110 @@
+import { useState } from 'react'
 import { z } from 'zod'
-import { defineAction, defineConnection, globalRegistry } from '@strider/core'
+import {
+  defineAction,
+  defineConnection,
+  globalRegistry,
+} from '../../src/index.js'
+import {
+  createBlogPost,
+  deleteBlogPost,
+  publishBlogPost,
+  updateBlogPost,
+} from './store'
 
-// — Routes —
+globalRegistry.registerRoute('post-list', {
+  description: 'Browse and search all posts',
+  path: '/posts',
+})
+globalRegistry.registerRoute('post-detail', {
+  description: 'Read a post and perform post-level actions',
+  path: '/posts/:postId',
+})
+globalRegistry.registerRoute('post-edit', {
+  description: 'Edit an existing post',
+  path: '/posts/:postId/edit',
+})
+globalRegistry.registerRoute('post-create', {
+  description: 'Write a new post',
+  path: '/posts/new',
+})
 
-globalRegistry.registerRoute('post-list', 'Browse and search all posts')
-globalRegistry.registerRoute('post-detail', 'Read a post and perform post-level actions')
-globalRegistry.registerRoute('post-edit', 'Edit an existing post')
-globalRegistry.registerRoute('post-create', 'Write a new post')
+type AsyncActionResult<TInput, TOutput> = {
+  data: TOutput | null
+  error: Error | null
+  isPending: boolean
+  mutate: (input: TInput) => void
+  mutateAsync: (input: TInput) => Promise<TOutput>
+}
 
-// — Actions —
+function useAsyncAction<TInput, TOutput>(
+  execute: (input: TInput) => Promise<TOutput>
+): AsyncActionResult<TInput, TOutput> {
+  const [data, setData] = useState<TOutput | null>(null)
+  const [error, setError] = useState<Error | null>(null)
+  const [isPending, setIsPending] = useState(false)
+
+  async function mutateAsync(input: TInput): Promise<TOutput> {
+    setIsPending(true)
+    setError(null)
+
+    try {
+      const result = await execute(input)
+      setData(result)
+      return result
+    } catch (cause) {
+      const nextError = cause instanceof Error ? cause : new Error('Action failed')
+      setError(nextError)
+      throw nextError
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  return {
+    data,
+    error,
+    isPending,
+    mutate(input) {
+      void mutateAsync(input)
+    },
+    mutateAsync,
+  }
+}
+
+export const deletePost = defineAction({
+  id: 'posts.delete',
+  description: 'Permanently delete a post',
+  input: z.object({ postId: z.string() }),
+  output: z.void(),
+  hook: (fn) =>
+    useAsyncAction(
+      fn(async ({ postId }) => {
+        await deleteBlogPost(postId)
+      })
+    ),
+  agent: (hook) => ({
+    execute: hook.mutateAsync,
+  }),
+})
+
+export const publishPost = defineAction({
+  id: 'posts.publish',
+  description: 'Publish a draft post',
+  input: z.object({ postId: z.string() }),
+  output: z.object({
+    publishedAt: z.string().datetime().describe('When the post went live'),
+  }),
+  hook: (fn) =>
+    useAsyncAction(
+      fn(async ({ postId }) => {
+        return publishBlogPost(postId)
+      })
+    ),
+  agent: (hook) => ({
+    execute: hook.mutateAsync,
+  }),
+})
 
 export const createPost = defineAction({
   id: 'posts.create',
@@ -21,12 +117,15 @@ export const createPost = defineAction({
   output: z.object({
     postId: z.string().describe('The created post id'),
   }),
-  handler: async (input) => {
-    return fetch('/api/posts', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    }).then((r) => r.json())
-  },
+  hook: (fn) =>
+    useAsyncAction(
+      fn(async (input) => {
+        return createBlogPost(input)
+      })
+    ),
+  agent: (hook) => ({
+    execute: hook.mutateAsync,
+  }),
 })
 
 export const updatePost = defineAction({
@@ -39,34 +138,16 @@ export const updatePost = defineAction({
     tags: z.array(z.string()),
   }),
   output: z.void(),
-  handler: async ({ postId, ...body }) => {
-    await fetch(`/api/posts/${postId}`, { method: 'PUT', body: JSON.stringify(body) })
-  },
-})
-
-export const deletePost = defineAction({
-  id: 'posts.delete',
-  description: 'Permanently delete a post',
-  input: z.object({ postId: z.string() }),
-  output: z.void(),
-  handler: async ({ postId }) => {
-    await fetch(`/api/posts/${postId}`, { method: 'DELETE' })
-  },
-})
-
-export const publishPost = defineAction({
-  id: 'posts.publish',
-  description: 'Publish a draft post',
-  input: z.object({ postId: z.string() }),
-  output: z.object({
-    publishedAt: z.string().datetime().describe('When the post went live'),
+  hook: (fn) =>
+    useAsyncAction(
+      fn(async (input) => {
+        await updateBlogPost(input)
+      })
+    ),
+  agent: (hook) => ({
+    execute: hook.mutateAsync,
   }),
-  handler: async ({ postId }) => {
-    return fetch(`/api/posts/${postId}/publish`, { method: 'POST' }).then((r) => r.json())
-  },
 })
-
-// — Connections —
 
 export const listToDetail = defineConnection({
   id: 'post-list.to-post-detail',
@@ -106,7 +187,24 @@ export const detailToList = defineConnection({
   description: 'Return to the post list',
 })
 
-// — Register —
+export const createToList = defineConnection({
+  id: 'post-create.to-post-list',
+  from: 'post-create',
+  to: 'post-list',
+  relation: 'back',
+  description: 'Return to the post list without creating a draft',
+})
+
+export const editToDetail = defineConnection({
+  id: 'post-edit.to-post-detail',
+  from: 'post-edit',
+  to: 'post-detail',
+  relation: 'back',
+  description: 'Return to the post detail view',
+  params: z.object({
+    postId: z.string().describe('The post to reopen'),
+  }),
+})
 
 globalRegistry.registerAction('post-create', createPost)
 globalRegistry.registerAction('post-edit', updatePost)
@@ -117,5 +215,7 @@ globalRegistry.registerConnection(listToDetail)
 globalRegistry.registerConnection(listToCreate)
 globalRegistry.registerConnection(detailToEdit)
 globalRegistry.registerConnection(detailToList)
+globalRegistry.registerConnection(createToList)
+globalRegistry.registerConnection(editToDetail)
 
 export const registry = globalRegistry

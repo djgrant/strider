@@ -1,21 +1,29 @@
 import type { ZodTypeAny, z } from 'zod'
-import type { UseMutationResult } from '@tanstack/react-query'
+
+// Typed identity — injected into hook, threads z.infer<TInput> into callbacks
+export type FnHelper<TInput extends ZodTypeAny> = <TReturn>(
+  cb: (input: z.infer<TInput>) => TReturn
+) => (input: z.infer<TInput>) => TReturn
 
 export interface ActionDefinition<
   TInput extends ZodTypeAny,
   TOutput extends ZodTypeAny,
+  THookResult = unknown,
+  TAgent = never,
 > {
   id: string
   description: string
   input: TInput
   output: TOutput
-  handler: (input: z.infer<TInput>) => Promise<z.infer<TOutput>>
+  key: readonly [string]
+  // use() returns hook result merged with { agent } when agent is defined
+  use: () => [TAgent] extends [never] ? THookResult : THookResult & { agent: TAgent }
 }
-
 export interface ConnectionDefinition<TParams extends ZodTypeAny = ZodTypeAny> {
   id: string
   from: string
   to: string
+  toPath?: string
   relation: string
   description?: string
   params?: TParams
@@ -23,16 +31,42 @@ export interface ConnectionDefinition<TParams extends ZodTypeAny = ZodTypeAny> {
 
 export interface RouteSemantics {
   routeId: string
+  path?: string
   description?: string
-  // Store the raw definitions so the map generator can serialize them
-  actions: ActionDefinition<ZodTypeAny, ZodTypeAny>[]
+  actions: ActionDefinition<ZodTypeAny, ZodTypeAny, unknown, unknown>[]
   connections: ConnectionDefinition[]
+}
+
+export interface StriderAction {
+  id: string
+  description: string
+  key: readonly [string]
+  input: Record<string, unknown>
+  output: Record<string, unknown>
+}
+
+export interface StriderConnection {
+  id: string
+  from: string
+  to: string
+  toPath?: string
+  relation: string
+  description?: string
+  params?: Record<string, unknown>
+}
+
+export interface StriderRoute {
+  routeId: string
+  path?: string
+  description?: string
+  actions: StriderAction[]
+  connections: StriderConnection[]
 }
 
 export interface StriderMap {
   version: string
   generatedAt: string
-  routes: RouteSemantics[]
-  actionIndex: Record<string, ActionDefinition<ZodTypeAny, ZodTypeAny>>
-  connectionIndex: Record<string, ConnectionDefinition>
+  routes: StriderRoute[]
+  actionIndex: Record<string, StriderAction>
+  connectionIndex: Record<string, StriderConnection>
 }

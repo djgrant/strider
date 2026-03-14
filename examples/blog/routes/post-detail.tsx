@@ -1,31 +1,36 @@
-import { useAction, useConnection } from '@strider/core'
+import { useConnection } from '../../../src/index.js'
+import { useBlogPost } from '../store'
 import { deletePost, publishPost, detailToEdit, detailToList } from '../strider'
+import { PostDetailWebMcp } from '../webmcp'
 
 export function PostDetail({ postId }: { postId: string }) {
-  const del = useAction(deletePost)
-  const publish = useAction(publishPost)
+  const post = useBlogPost(postId)
   const edit = useConnection(detailToEdit, { postId })
   const back = useConnection(detailToList)
 
+  const del = deletePost.use()
+  const publish = publishPost.use()
+
+  if (!post) {
+    return <p>Post not found.</p>
+  }
+
   return (
     <article style={{ display: 'grid', gap: 16 }}>
+      <PostDetailWebMcp />
+
       <header>
-        <h1>Strider Design Notes</h1>
-        <p>How to make semantic interfaces feel native in React apps.</p>
+        <h1>{post.title}</h1>
+        <p>Status: {post.status}</p>
+        <p>Tags: {post.tags.join(', ')}</p>
       </header>
 
-      <section>
-        <p>
-          This route demonstrates action consumption from definitions directly. The mutation input
-          shape comes from Zod, so <code>del.mutate({'{'} postId {'}'})</code> is fully typed.
-        </p>
-      </section>
+      <p>{post.body}</p>
 
       <footer style={{ display: 'flex', gap: 8 }}>
         <button type="button" onClick={back.navigate}>
-          Back to list
+          Back
         </button>
-
         <button type="button" onClick={edit.navigate}>
           Edit
         </button>
@@ -33,20 +38,12 @@ export function PostDetail({ postId }: { postId: string }) {
         <button
           type="button"
           disabled={publish.isPending}
-          onClick={() => {
-            publish.mutate({ postId })
-          }}
+          onClick={() => publish.mutate({ postId })}
         >
           {publish.isPending ? 'Publishing…' : 'Publish'}
         </button>
 
-        <button
-          type="button"
-          disabled={del.isPending}
-          onClick={() => {
-            del.mutate({ postId })
-          }}
-        >
+        <button type="button" disabled={del.isPending} onClick={() => del.mutate({ postId })}>
           {del.isPending ? 'Deleting…' : 'Delete'}
         </button>
       </footer>

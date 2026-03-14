@@ -1,28 +1,20 @@
-import { useAction, useConnection } from '@strider/core'
-import { createPost, listToCreate, listToDetail } from '../strider'
+import type { MouseEvent } from 'react'
+import { useConnection } from '../../../src/index.js'
+import { listToCreate, listToDetail } from '../strider'
+import { useBlogPosts, type BlogPostSummary } from '../store'
+import { PostListWebMcp } from '../webmcp'
 
-type PostSummary = {
-  id: string
-  title: string
-  excerpt: string
-}
-
-const mockPosts: PostSummary[] = [
-  { id: 'p1', title: 'Semantic Routing for Agents', excerpt: 'A quick introduction...' },
-  { id: 'p2', title: 'Typed Action Contracts', excerpt: 'Designing safe mutations...' },
-  { id: 'p3', title: 'StriderMap in Production', excerpt: 'Publishing semantic app maps...' },
-]
-
-function PostRow({ post }: { post: PostSummary }) {
+function PostRow({ post }: { post: BlogPostSummary }) {
   const view = useConnection(listToDetail, { postId: post.id })
 
   return (
     <li style={{ border: '1px solid #ddd', borderRadius: 8, padding: 12 }}>
       <h2 style={{ marginTop: 0 }}>{post.title}</h2>
       <p>{post.excerpt}</p>
+      <p>Status: {post.status}</p>
       <a
         href={view.href}
-        onClick={(event) => {
+        onClick={(event: MouseEvent<HTMLAnchorElement>) => {
           event.preventDefault()
           view.navigate()
         }}
@@ -34,35 +26,22 @@ function PostRow({ post }: { post: PostSummary }) {
 }
 
 export function PostList() {
+  const posts = useBlogPosts()
   const createRoute = useConnection(listToCreate)
-  const createMutation = useAction(createPost)
 
   return (
     <main style={{ display: 'grid', gap: 16 }}>
+      <PostListWebMcp />
+
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1>Posts</h1>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" onClick={createRoute.navigate}>
-            New Post
-          </button>
-          <button
-            type="button"
-            disabled={createMutation.isPending}
-            onClick={() => {
-              createMutation.mutate({
-                title: 'Untitled draft',
-                body: '# New post',
-                tags: ['draft'],
-              })
-            }}
-          >
-            {createMutation.isPending ? 'Creating…' : 'Quick Draft'}
-          </button>
-        </div>
+        <button type="button" onClick={createRoute.navigate}>
+          New Post
+        </button>
       </header>
 
       <ul style={{ display: 'grid', gap: 12, listStyle: 'none', padding: 0, margin: 0 }}>
-        {mockPosts.map((post) => (
+        {posts.map((post) => (
           <PostRow key={post.id} post={post} />
         ))}
       </ul>
