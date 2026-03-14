@@ -1,15 +1,18 @@
 import { useConnection } from '../../../src/index.js'
 import { useBlogPost } from '../store'
-import { deletePost, publishPost, detailToEdit, detailToList } from '../strider'
+import { PostDetailRoute } from '../strider'
 import { PostDetailWebMcp } from '../webmcp'
 
 export function PostDetail({ postId }: { postId: string }) {
   const post = useBlogPost(postId)
-  const edit = useConnection(detailToEdit, { postId })
-  const back = useConnection(detailToList)
+  const { publish, remove } = PostDetailRoute.useActions()
+  const { edit, back } = PostDetailRoute.useConnections()
 
-  const del = deletePost.use()
-  const publish = publishPost.use()
+  const editLink = useConnection(edit, { postId })
+  const backLink = useConnection(back)
+
+  const del = remove.use()
+  const publishMutation = publish.use()
 
   if (!post) {
     return <p>Post not found.</p>
@@ -28,19 +31,19 @@ export function PostDetail({ postId }: { postId: string }) {
       <p>{post.body}</p>
 
       <footer style={{ display: 'flex', gap: 8 }}>
-        <button type="button" onClick={back.navigate}>
+        <button type="button" onClick={backLink.navigate}>
           Back
         </button>
-        <button type="button" onClick={edit.navigate}>
+        <button type="button" onClick={editLink.navigate}>
           Edit
         </button>
 
         <button
           type="button"
-          disabled={publish.isPending}
-          onClick={() => publish.mutate({ postId })}
+          disabled={publishMutation.isPending}
+          onClick={() => publishMutation.mutate({ postId })}
         >
-          {publish.isPending ? 'Publishing…' : 'Publish'}
+          {publishMutation.isPending ? 'Publishing…' : 'Publish'}
         </button>
 
         <button type="button" disabled={del.isPending} onClick={() => del.mutate({ postId })}>

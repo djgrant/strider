@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useConnection } from '../../../src/index.js'
 import { useBlogPost } from '../store'
-import { editToDetail, updatePost } from '../strider'
+import { PostEditRoute } from '../strider'
 import { PostEditWebMcp } from '../webmcp'
 
 export function PostEdit({ postId }: { postId: string }) {
   const post = useBlogPost(postId)
-  const detail = useConnection(editToDetail, { postId })
-  const mutation = updatePost.use()
+  const { update } = PostEditRoute.useActions()
+  const { back } = PostEditRoute.useConnections()
+  const detailLink = useConnection(back, { postId })
+  const mutation = update.use()
 
   const [title, setTitle] = useState(post?.title ?? '')
   const [body, setBody] = useState(post?.body ?? '')
@@ -33,7 +35,7 @@ export function PostEdit({ postId }: { postId: string }) {
 
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1>Edit Post</h1>
-        <button type="button" onClick={detail.navigate}>
+        <button type="button" onClick={detailLink.navigate}>
           Back to Post
         </button>
       </header>

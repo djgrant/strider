@@ -12,8 +12,8 @@ const map = JSON.parse(mapResponse.body) as {
 }
 
 assert.equal(mapResponse.status, 200)
-assert.ok(map.routes.find((route) => route.routeId === 'post-list'))
-assert.ok(map.routes.find((route) => route.routeId === 'post-detail'))
+assert.ok(map.routes.find((route) => route.routeId === '/posts'))
+assert.ok(map.routes.find((route) => route.routeId === '/posts/$postId'))
 assert.ok(map.routes.some((route) => route.actions.some((action) => action.id === 'posts.publish')))
 assert.ok(
   map.routes.some((route) =>
@@ -23,7 +23,7 @@ assert.ok(
 
 const resource = getMcpResource()
 assert.equal(resource.schema, '1.0')
-assert.ok(resource.routes.some((route) => route.id === 'post-detail'))
+assert.ok(resource.routes.some((route) => route.id === '/posts/$postId'))
 assert.ok(resource.routes.some((route) => route.actions.some((action) => action.id === 'posts.delete')))
 
 console.log('blog example smoke test passed')

@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useConnection } from '../../../src/index.js'
-import { createToList, createPost } from '../strider'
+import { PostCreateRoute } from '../strider'
 import { PostCreateWebMcp } from '../webmcp'
 
 export function PostCreate() {
-  const back = useConnection(createToList)
-  const mutation = createPost.use()
+  const { create } = PostCreateRoute.useActions()
+  const { back } = PostCreateRoute.useConnections()
+  const backLink = useConnection(back)
+  const mutation = create.use()
 
   const [title, setTitle] = useState('A new post')
   const [body, setBody] = useState('Draft content for a brand-new blog post.')
@@ -17,7 +19,7 @@ export function PostCreate() {
 
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1>New Post</h1>
-        <button type="button" onClick={back.navigate}>
+        <button type="button" onClick={backLink.navigate}>
           Back to Posts
         </button>
       </header>

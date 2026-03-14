@@ -1,11 +1,12 @@
 import type { MouseEvent } from 'react'
 import { useConnection } from '../../../src/index.js'
-import { listToCreate, listToDetail } from '../strider'
 import { useBlogPosts, type BlogPostSummary } from '../store'
+import { PostListRoute } from '../strider'
 import { PostListWebMcp } from '../webmcp'
 
 function PostRow({ post }: { post: BlogPostSummary }) {
-  const view = useConnection(listToDetail, { postId: post.id })
+  const { viewPost } = PostListRoute.useConnections()
+  const view = useConnection(viewPost, { postId: post.id })
 
   return (
     <li style={{ border: '1px solid #ddd', borderRadius: 8, padding: 12 }}>
@@ -27,7 +28,8 @@ function PostRow({ post }: { post: BlogPostSummary }) {
 
 export function PostList() {
   const posts = useBlogPosts()
-  const createRoute = useConnection(listToCreate)
+  const { createPost } = PostListRoute.useConnections()
+  const createRoute = useConnection(createPost)
 
   return (
     <main style={{ display: 'grid', gap: 16 }}>

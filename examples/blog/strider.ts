@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { z } from 'zod'
 import {
   defineAction,
-  defineConnection,
-  globalRegistry,
+  StriderRegistry,
+  withStriderRoute,
 } from '../../src/index.js'
 import {
   createBlogPost,
@@ -11,23 +11,6 @@ import {
   publishBlogPost,
   updateBlogPost,
 } from './store'
-
-globalRegistry.registerRoute('post-list', {
-  description: 'Browse and search all posts',
-  path: '/posts',
-})
-globalRegistry.registerRoute('post-detail', {
-  description: 'Read a post and perform post-level actions',
-  path: '/posts/:postId',
-})
-globalRegistry.registerRoute('post-edit', {
-  description: 'Edit an existing post',
-  path: '/posts/:postId/edit',
-})
-globalRegistry.registerRoute('post-create', {
-  description: 'Write a new post',
-  path: '/posts/new',
-})
 
 type AsyncActionResult<TInput, TOutput> = {
   data: TOutput | null
@@ -72,41 +55,12 @@ function useAsyncAction<TInput, TOutput>(
   }
 }
 
-export const deletePost = defineAction({
-  id: 'posts.delete',
-  description: 'Permanently delete a post',
-  input: z.object({ postId: z.string() }),
-  output: z.void(),
-  hook: (fn) =>
-    useAsyncAction(
-      fn(async ({ postId }) => {
-        await deleteBlogPost(postId)
-      })
-    ),
-  agent: (hook) => ({
-    execute: hook.mutateAsync,
-  }),
-})
+const postListRoute = { fullPath: '/posts' }
+const postDetailRoute = { fullPath: '/posts/$postId' }
+const postEditRoute = { fullPath: '/posts/$postId/edit' }
+const postCreateRoute = { fullPath: '/posts/new' }
 
-export const publishPost = defineAction({
-  id: 'posts.publish',
-  description: 'Publish a draft post',
-  input: z.object({ postId: z.string() }),
-  output: z.object({
-    publishedAt: z.string().datetime().describe('When the post went live'),
-  }),
-  hook: (fn) =>
-    useAsyncAction(
-      fn(async ({ postId }) => {
-        return publishBlogPost(postId)
-      })
-    ),
-  agent: (hook) => ({
-    execute: hook.mutateAsync,
-  }),
-})
-
-export const createPost = defineAction({
+const createPostAction = defineAction({
   id: 'posts.create',
   description: 'Create a new blog post draft',
   input: z.object({
@@ -128,7 +82,7 @@ export const createPost = defineAction({
   }),
 })
 
-export const updatePost = defineAction({
+const updatePostAction = defineAction({
   id: 'posts.update',
   description: 'Persist edits to an existing post',
   input: z.object({
@@ -149,73 +103,123 @@ export const updatePost = defineAction({
   }),
 })
 
-export const listToDetail = defineConnection({
-  id: 'post-list.to-post-detail',
-  from: 'post-list',
-  to: 'post-detail',
-  relation: 'view',
-  description: 'Open an individual post from the list',
-  params: z.object({
-    postId: z.string().describe('The post to view'),
+const deletePostAction = defineAction({
+  id: 'posts.delete',
+  description: 'Permanently delete a post',
+  input: z.object({ postId: z.string() }),
+  output: z.void(),
+  hook: (fn) =>
+    useAsyncAction(
+      fn(async ({ postId }) => {
+        await deleteBlogPost(postId)
+      })
+    ),
+  agent: (hook) => ({
+    execute: hook.mutateAsync,
   }),
 })
 
-export const listToCreate = defineConnection({
-  id: 'post-list.to-post-create',
-  from: 'post-list',
-  to: 'post-create',
-  relation: 'create',
-  description: 'Navigate to the create post form',
-})
-
-export const detailToEdit = defineConnection({
-  id: 'post-detail.to-post-edit',
-  from: 'post-detail',
-  to: 'post-edit',
-  relation: 'edit',
-  description: 'Open the editor for this post',
-  params: z.object({
-    postId: z.string().describe('The post to edit'),
+const publishPostAction = defineAction({
+  id: 'posts.publish',
+  description: 'Publish a draft post',
+  input: z.object({ postId: z.string() }),
+  output: z.object({
+    publishedAt: z.string().datetime().describe('When the post went live'),
+  }),
+  hook: (fn) =>
+    useAsyncAction(
+      fn(async ({ postId }) => {
+        return publishBlogPost(postId)
+      })
+    ),
+  agent: (hook) => ({
+    execute: hook.mutateAsync,
   }),
 })
 
-export const detailToList = defineConnection({
-  id: 'post-detail.to-post-list',
-  from: 'post-detail',
-  to: 'post-list',
-  relation: 'back',
-  description: 'Return to the post list',
+export const PostListRoute = withStriderRoute(postListRoute, {
+  description: 'Browse and search all posts',
+  connections: {
+    viewPost: {
+      id: 'post-list.to-post-detail',
+      to: postDetailRoute,
+      relation: 'view',
+      description: 'Open an individual post from the list',
+      params: z.object({
+        postId: z.string().describe('The post to view'),
+      }),
+    },
+    createPost: {
+      id: 'post-list.to-post-create',
+      to: postCreateRoute,
+      relation: 'create',
+      description: 'Navigate to the create post form',
+    },
+  },
 })
 
-export const createToList = defineConnection({
-  id: 'post-create.to-post-list',
-  from: 'post-create',
-  to: 'post-list',
-  relation: 'back',
-  description: 'Return to the post list without creating a draft',
+export const PostDetailRoute = withStriderRoute(postDetailRoute, {
+  description: 'Read a post and perform post-level actions',
+  actions: {
+    publish: publishPostAction,
+    remove: deletePostAction,
+  },
+  connections: {
+    edit: {
+      id: 'post-detail.to-post-edit',
+      to: postEditRoute,
+      relation: 'edit',
+      description: 'Open the editor for this post',
+      params: z.object({
+        postId: z.string().describe('The post to edit'),
+      }),
+    },
+    back: {
+      id: 'post-detail.to-post-list',
+      to: postListRoute,
+      relation: 'back',
+      description: 'Return to the post list',
+    },
+  },
 })
 
-export const editToDetail = defineConnection({
-  id: 'post-edit.to-post-detail',
-  from: 'post-edit',
-  to: 'post-detail',
-  relation: 'back',
-  description: 'Return to the post detail view',
-  params: z.object({
-    postId: z.string().describe('The post to reopen'),
-  }),
+export const PostEditRoute = withStriderRoute(postEditRoute, {
+  description: 'Edit an existing post',
+  actions: {
+    update: updatePostAction,
+  },
+  connections: {
+    back: {
+      id: 'post-edit.to-post-detail',
+      to: postDetailRoute,
+      relation: 'back',
+      description: 'Return to the post detail view',
+      params: z.object({
+        postId: z.string().describe('The post to reopen'),
+      }),
+    },
+  },
 })
 
-globalRegistry.registerAction('post-create', createPost)
-globalRegistry.registerAction('post-edit', updatePost)
-globalRegistry.registerAction('post-detail', deletePost)
-globalRegistry.registerAction('post-detail', publishPost)
+export const PostCreateRoute = withStriderRoute(postCreateRoute, {
+  description: 'Write a new post',
+  actions: {
+    create: createPostAction,
+  },
+  connections: {
+    back: {
+      id: 'post-create.to-post-list',
+      to: postListRoute,
+      relation: 'back',
+      description: 'Return to the post list without creating a draft',
+    },
+  },
+})
 
-globalRegistry.registerConnection(listToDetail)
-globalRegistry.registerConnection(listToCreate)
-globalRegistry.registerConnection(detailToEdit)
-globalRegistry.registerConnection(detailToList)
-globalRegistry.registerConnection(createToList)
-globalRegistry.registerConnection(editToDetail)
+export const routes = [PostListRoute, PostDetailRoute, PostEditRoute, PostCreateRoute] as const
 
-export const registry = globalRegistry
+export const registry = new StriderRegistry()
+
+for (const route of routes) {
+  registry.registerRoute(route)
+}

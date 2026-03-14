@@ -11,17 +11,11 @@ import {
   toMcpResource,
 } from '../../src/index.js'
 import {
-  createPost,
-  createToList,
-  deletePost,
-  detailToEdit,
-  detailToList,
-  editToDetail,
-  listToCreate,
-  listToDetail,
-  publishPost,
+  PostCreateRoute,
+  PostDetailRoute,
+  PostEditRoute,
+  PostListRoute,
   registry,
-  updatePost,
 } from './strider'
 
 const EMPTY_OBJECT_SCHEMA = {
@@ -34,7 +28,7 @@ const NAVIGATION_OUTPUT_SCHEMA = {
   type: 'object',
   properties: {
     href: { type: 'string', description: 'The concrete URL that was opened' },
-    routeId: { type: 'string', description: 'The destination semantic route id' },
+    routeId: { type: 'string', description: 'The destination route identity' },
     relation: { type: 'string', description: 'The connection relation that was followed' },
   },
   required: ['href', 'routeId', 'relation'],
@@ -42,7 +36,7 @@ const NAVIGATION_OUTPUT_SCHEMA = {
 } as const
 
 function toToolName(id: string): string {
-  return id.replaceAll('.', '_').replaceAll('-', '_')
+  return id.replaceAll('.', '_').replaceAll('-', '_').replaceAll('/', '_').replaceAll('$', '')
 }
 
 function getCurrentMap() {
@@ -176,27 +170,42 @@ export function BlogWebMcpResources() {
 }
 
 export function PostListWebMcp() {
-  useStriderConnectionTool(listToDetail)
-  useStriderConnectionTool(listToCreate)
+  const { viewPost, createPost } = PostListRoute.useConnections()
+
+  useStriderConnectionTool(viewPost)
+  useStriderConnectionTool(createPost)
+
   return null
 }
 
 export function PostCreateWebMcp() {
-  useStriderActionTool(createPost)
-  useStriderConnectionTool(createToList)
+  const { create } = PostCreateRoute.useActions()
+  const { back } = PostCreateRoute.useConnections()
+
+  useStriderActionTool(create)
+  useStriderConnectionTool(back)
+
   return null
 }
 
 export function PostDetailWebMcp() {
-  useStriderActionTool(deletePost)
-  useStriderActionTool(publishPost)
-  useStriderConnectionTool(detailToEdit)
-  useStriderConnectionTool(detailToList)
+  const { publish, remove } = PostDetailRoute.useActions()
+  const { edit, back } = PostDetailRoute.useConnections()
+
+  useStriderActionTool(remove)
+  useStriderActionTool(publish)
+  useStriderConnectionTool(edit)
+  useStriderConnectionTool(back)
+
   return null
 }
 
 export function PostEditWebMcp() {
-  useStriderActionTool(updatePost)
-  useStriderConnectionTool(editToDetail)
+  const { update } = PostEditRoute.useActions()
+  const { back } = PostEditRoute.useConnections()
+
+  useStriderActionTool(update)
+  useStriderConnectionTool(back)
+
   return null
 }

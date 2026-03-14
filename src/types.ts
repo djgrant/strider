@@ -29,6 +29,50 @@ export interface ConnectionDefinition<TParams extends ZodTypeAny = ZodTypeAny> {
   params?: TParams
 }
 
+export interface StriderRouteLike {
+  id?: string
+  path?: string
+  fullPath?: string
+}
+
+export type RouteActionsShape = Record<
+  string,
+  ActionDefinition<ZodTypeAny, ZodTypeAny, unknown, unknown>
+>
+
+export type RouteConnectionsShape = Record<string, ConnectionDefinition<ZodTypeAny>>
+
+export interface RouteConnectionConfig<TParams extends ZodTypeAny = ZodTypeAny> {
+  id: string
+  to: StriderRouteLike | string
+  relation: string
+  description?: string
+  params?: TParams
+}
+
+export type RouteConnectionConfigShape = Record<
+  string,
+  RouteConnectionConfig<ZodTypeAny>
+>
+
+export interface WithStriderRouteOptions<
+  TActions extends RouteActionsShape = RouteActionsShape,
+  TConnections extends RouteConnectionConfigShape = RouteConnectionConfigShape,
+> {
+  description?: string
+  actions?: TActions
+  connections?: TConnections
+}
+
+export type DecoratedRoute<
+  TRoute extends StriderRouteLike = StriderRouteLike,
+  TActions extends RouteActionsShape = RouteActionsShape,
+  TConnections extends RouteConnectionsShape = RouteConnectionsShape,
+> = TRoute & {
+  useActions(): TActions
+  useConnections(): TConnections
+}
+
 export interface RouteSemantics {
   routeId: string
   path?: string
