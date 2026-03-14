@@ -18,8 +18,9 @@ The route-facing primitives are:
 - `Route.useActions()`
 - `Route.useConnections()`
 - `useConnection(connection, params?)`
-- `generateStriderMap(registry)`
+- `generateStriderMap(router)`
 - `toMcpResource(map)`
+- `StriderWebMcp({ namespace })`
 
 Strider derives route identity from the route object itself, using `route.id`, `route.fullPath`, or `route.path`.
 
@@ -36,15 +37,22 @@ If you use `useConnection`, you also need React and `@tanstack/react-router`.
 ```ts
 import { z } from 'zod'
 import {
-  StriderRegistry,
   defineAction,
   generateStriderMap,
   toMcpResource,
   withStriderRoute,
 } from '@strider/core'
+import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 
-const postListRoute = { fullPath: '/posts' }
-const postDetailRoute = { fullPath: '/posts/$postId' }
+const rootRoute = createRootRoute()
+const postListRouteBase = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/posts',
+})
+const postDetailRouteBase = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/posts/$postId',
+})
 
 const publishPost = defineAction({
   id: 'posts.publish',
@@ -65,12 +73,12 @@ const publishPost = defineAction({
   }),
 })
 
-export const PostListRoute = withStriderRoute(postListRoute, {
+export const PostListRoute = withStriderRoute(postListRouteBase, {
   description: 'Browse all blog posts',
   connections: {
     viewPost: {
       id: 'post-list.to-post-detail',
-      to: postDetailRoute,
+      to: postDetailRouteBase,
       relation: 'view',
       params: z.object({
         postId: z.string(),
@@ -79,7 +87,7 @@ export const PostListRoute = withStriderRoute(postListRoute, {
   },
 })
 
-export const PostDetailRoute = withStriderRoute(postDetailRoute, {
+export const PostDetailRoute = withStriderRoute(postDetailRouteBase, {
   description: 'Read a single post',
   actions: {
     publish: publishPost,
@@ -89,11 +97,11 @@ export const PostDetailRoute = withStriderRoute(postDetailRoute, {
 const { publish } = PostDetailRoute.useActions()
 const { viewPost } = PostListRoute.useConnections()
 
-const registry = new StriderRegistry()
-registry.registerRoute(PostListRoute)
-registry.registerRoute(PostDetailRoute)
+const router = createRouter({
+  routeTree: rootRoute.addChildren([PostListRoute, PostDetailRoute]),
+})
 
-const striderMap = generateStriderMap(registry)
+const striderMap = generateStriderMap(router)
 const mcpResource = toMcpResource(striderMap)
 ```
 
@@ -112,11 +120,11 @@ This keeps the usage shape close to TanStack Router APIs like `Route.useLoaderDa
 
 ## Generated Map
 
-`generateStriderMap(registry)` returns a fully serialized structure:
+`generateStriderMap(router)` returns a fully serialized structure:
 
 ```json
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "generatedAt": "2026-03-14T12:00:00.000Z",
   "routes": [
     {
@@ -151,15 +159,14 @@ Connections include a resolved `toPath` when Strider can derive the destination 
 
 The repo includes a runnable example in [`examples/blog`](/Users/coder/Repos/ai-experiments/strider/examples/blog):
 
-- [strider.ts](/Users/coder/Repos/ai-experiments/strider/examples/blog/strider.ts) decorates route objects with actions and connections
-- [webmcp.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/webmcp.tsx) registers global, domain-focused WebMCP tools (using `navigator.modelContext`)
-- [post-list.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-list.tsx), [post-detail.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-detail.tsx), [post-create.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-create.tsx), and [post-edit.tsx](/Users/coder/Repos/ai-experiments/strider/examples/blog/routes/post-edit.tsx) consume `Route.useActions()` and `Route.useConnections()` directly
+- [`examples/blog/src/routes/posts.tsx`](/Users/coder/Repos/ai-experiments/strider/examples/blog/src/routes/posts.tsx) decorates TanStack routes with actions and connections
+- [`examples/blog/src/app-shell.tsx`](/Users/coder/Repos/ai-experiments/strider/examples/blog/src/app-shell.tsx) mounts `StriderWebMcp({ namespace: 'blog' })` to register tools via `navigator.modelContext`
+- [`examples/blog/src/pages/posts/*`](/Users/coder/Repos/ai-experiments/strider/examples/blog/src/pages/posts) consumes actions/connections via route wrapper components
 
-The WebMCP layer exposes:
+The WebMCP layer exposes one tool per Strider action/connection:
 
-- `blog.posts.list` and `blog.posts.get` for minimal post discovery
-- `blog.posts.open_list`, `blog.posts.open`, and `blog.posts.open_editor` for in-app navigation
-- `blog.posts.create`, `blog.posts.update`, `blog.posts.set_status`, and `blog.posts.delete` for post mutations
+- actions: `blog.<action.id>` (e.g. `blog.posts.list`, `blog.posts.create`)
+- connections: `blog.<connection.id>` (e.g. `blog.posts.open_list`, `blog.posts.open_editor`)
 
 ### Run the demo
 
@@ -170,7 +177,7 @@ npm run dev:blog
 
 Then open the URL Vite prints (typically `http://localhost:5173`).
 
-If your browser does not expose `navigator.modelContext`, enable WebMCP using the spec + the Chrome 146 guide you linked in the prompt.
+If your browser does not expose `navigator.modelContext`, enable WebMCP in your browser runtime.
 
 ## Repo Commands
 

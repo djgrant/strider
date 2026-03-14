@@ -13,6 +13,7 @@ export type {
   StriderConnection,
   StriderMap,
   StriderRoute,
+  WebMcpToolAnnotations,
   WithStriderRouteOptions,
 } from './types.js'
 export type {
@@ -24,7 +25,6 @@ export type {
 
 export { defineAction } from './define-action.js'
 export { defineConnection } from './define-connection.js'
-export { StriderRegistry, globalRegistry } from './registry.js'
 export {
   getRouteIdentityKey,
   getRoutePathKey,
@@ -34,3 +34,14 @@ export {
 export { generateStriderMap } from './map.js'
 export { toMcpResource } from './mcp.js'
 export { resolveConnectionHref, useConnection } from './hooks.js'
+export { createMcpResourceResponse } from './endpoints.js'
+export { createStriderMapResponse } from './map.js'
+export {
+  StriderWebMcp,
+  useRegisteredWebMcpToolNames,
+  useWebMcpAvailable,
+  useWebMcpTool,
+  type WebMcpTool,
+  type WebMcpClient,
+  type WebMcpToolSchema,
+} from './webmcp.js'

@@ -4,11 +4,29 @@ import type {
   StriderRoute,
   StriderMap,
 } from './types.js'
-import type { StriderRegistry } from './registry.js'
 import { serializeZodSchema } from './schema.js'
+import { getRouteSemantics } from './route.js'
+import type { RouteSemantics } from './types.js'
+import type { AnyRouter } from '@tanstack/react-router'
 
-export function generateStriderMap(registry: StriderRegistry): StriderMap {
-  const routes = registry.getAllSemantics()
+function getStriderSemantics(router: AnyRouter): RouteSemantics[] {
+  const routesById = (router as unknown as { routesById?: Record<string, unknown> }).routesById
+
+  if (!routesById) {
+    throw new Error('generateStriderMap expected a TanStack Router instance with routesById.')
+  }
+
+  const semantics = Object.values(routesById)
+    .map((route) => getRouteSemantics(route as object))
+    .filter((route): route is RouteSemantics => Boolean(route))
+
+  semantics.sort((a, b) => a.routeId.localeCompare(b.routeId))
+
+  return semantics
+}
+
+export function generateStriderMap(router: AnyRouter): StriderMap {
+  const routes = getStriderSemantics(router)
 
   const actionIndex: Record<string, StriderAction> = {}
   const connectionIndex: Record<string, StriderConnection> = {}
@@ -21,6 +39,10 @@ export function generateStriderMap(registry: StriderRegistry): StriderMap {
         key: action.key,
         input: serializeZodSchema(action.input),
         output: serializeZodSchema(action.output),
+      }
+
+      if (actionIndex[action.id]) {
+        throw new Error(`Duplicate Strider action id "${action.id}" detected while generating map.`)
       }
 
       actionIndex[action.id] = serialized
@@ -38,6 +60,12 @@ export function generateStriderMap(registry: StriderRegistry): StriderMap {
         ...(connection.params ? { params: serializeZodSchema(connection.params) } : {}),
       }
 
+      if (connectionIndex[connection.id]) {
+        throw new Error(
+          `Duplicate Strider connection id "${connection.id}" detected while generating map.`
+        )
+      }
+
       connectionIndex[connection.id] = serialized
       return serialized
     })
@@ -52,7 +80,7 @@ export function generateStriderMap(registry: StriderRegistry): StriderMap {
   })
 
   const map: StriderMap = {
-    version: '0.6.0',
+    version: '0.7.0',
     generatedAt: new Date().toISOString(),
     routes: serializedRoutes,
     actionIndex,
@@ -60,4 +88,18 @@ export function generateStriderMap(registry: StriderRegistry): StriderMap {
   }
 
   return map
+}
+
+export function createStriderMapResponse(
+  router: AnyRouter
+): { status: number; headers: Record<string, string>; body: string } {
+  const map = generateStriderMap(router)
+
+  return {
+    status: 200,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+    },
+    body: JSON.stringify(map, null, 2),
+  }
 }

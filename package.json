@@ -5,7 +5,7 @@
   "exports": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "dev:blog": "vite --config examples/blog/vite.config.ts",
     "build:blog": "vite build --config examples/blog/vite.config.ts",
     "preview:blog": "vite preview --config examples/blog/vite.config.ts",
@@ -21,6 +21,7 @@
     "zod": "^3.0.0 || ^4.0.0"
   },
   "devDependencies": {
+    "@tanstack/react-query": "^5.87.4",
     "@tanstack/react-router": "^1.167.0",
     "@types/node": "^25.5.0",
     "@types/react": "^19.2.14",

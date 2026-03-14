@@ -9,6 +9,7 @@ export function defineAction<
 >(definition: {
   id: string
   description: string
+  annotations?: ActionDefinition<TInput, TOutput, THookResult, TAgent>['annotations']
   input: TInput
   output: TOutput
   hook: (fn: FnHelper<TInput>) => THookResult
@@ -20,6 +21,7 @@ export function defineAction<
   return {
     id: definition.id,
     description: definition.description,
+    ...(definition.annotations ? { annotations: definition.annotations } : {}),
     input: definition.input,
     output: definition.output,
     key: [definition.id] as const,

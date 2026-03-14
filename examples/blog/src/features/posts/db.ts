@@ -1,31 +1,9 @@
-import { useSyncExternalStore } from 'react'
-
-export interface BlogPost {
-  id: string
-  title: string
-  body: string
-  tags: string[]
-  status: 'draft' | 'published'
-  publishedAt?: string
-}
-
-export interface BlogPostSummary {
-  id: string
-  title: string
-  excerpt: string
-  status: BlogPost['status']
-  tags: string[]
-}
-
-export interface CreatePostInput {
-  title: string
-  body: string
-  tags: string[]
-}
-
-export interface UpdatePostInput extends CreatePostInput {
-  postId: string
-}
+import type {
+  BlogPost,
+  BlogPostSummary,
+  CreatePostInput,
+  UpdatePostInput,
+} from './types'
 
 let nextPostId = 4
 
@@ -54,28 +32,6 @@ let posts: BlogPost[] = [
   },
 ]
 
-let postSummariesSnapshot: BlogPostSummary[] = posts.map(toSummary)
-
-const listeners = new Set<() => void>()
-
-function emitChange(): void {
-  postSummariesSnapshot = posts.map(toSummary)
-  for (const listener of listeners) {
-    listener()
-  }
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
-function getPostSnapshot(postId: string): BlogPost | null {
-  return posts.find((post) => post.id === postId) ?? null
-}
-
 function toSummary(post: BlogPost): BlogPostSummary {
   return {
     id: post.id,
@@ -87,33 +43,41 @@ function toSummary(post: BlogPost): BlogPostSummary {
 }
 
 function requirePost(postId: string): BlogPost {
-  const post = getPostSnapshot(postId)
-
+  const post = posts.find((candidate) => candidate.id === postId)
   if (!post) {
     throw new Error(`Post "${postId}" was not found`)
   }
-
   return post
 }
 
-export function listPostSummariesSnapshot(): BlogPostSummary[] {
-  return postSummariesSnapshot
+export async function listPostSummaries(): Promise<BlogPostSummary[]> {
+  return posts.map(toSummary)
 }
 
-export function getBlogPostSnapshot(postId: string): BlogPost | null {
-  return getPostSnapshot(postId)
+export async function listPostSummariesFiltered(input: {
+  query?: string | undefined
+  status?: BlogPost['status'] | undefined
+  tag?: string | undefined
+  limit?: number | undefined
+}): Promise<BlogPostSummary[]> {
+  const query = input.query?.trim().toLowerCase()
+  const status = input.status
+  const tag = input.tag?.trim().toLowerCase()
+  const limit = Number.isFinite(input.limit) ? Math.max(1, Math.floor(input.limit as number)) : 50
+
+  const all = await listPostSummaries()
+  const filtered = all.filter((post) => {
+    if (status && post.status !== status) return false
+    if (query && !post.title.toLowerCase().includes(query)) return false
+    if (tag && !post.tags.some((t) => t.toLowerCase() === tag)) return false
+    return true
+  })
+
+  return filtered.slice(0, limit)
 }
 
-export function useBlogPosts(): BlogPostSummary[] {
-  return useSyncExternalStore(subscribe, listPostSummariesSnapshot, listPostSummariesSnapshot)
-}
-
-export function useBlogPost(postId: string): BlogPost | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => getPostSnapshot(postId),
-    () => getPostSnapshot(postId)
-  )
+export async function getBlogPost(postId: string): Promise<BlogPost> {
+  return requirePost(postId)
 }
 
 export async function createBlogPost(input: CreatePostInput): Promise<{ postId: string }> {
@@ -131,7 +95,6 @@ export async function createBlogPost(input: CreatePostInput): Promise<{ postId: 
     },
   ]
 
-  emitChange()
   return { postId }
 }
 
@@ -148,8 +111,6 @@ export async function updateBlogPost(input: UpdatePostInput): Promise<void> {
         }
       : post
   )
-
-  emitChange()
 }
 
 export async function publishBlogPost(postId: string): Promise<{ publishedAt: string }> {
@@ -166,36 +127,10 @@ export async function publishBlogPost(postId: string): Promise<{ publishedAt: st
       : currentPost
   )
 
-  emitChange()
   return { publishedAt }
-}
-
-export async function setBlogPostStatus(postId: string, status: BlogPost['status']): Promise<void> {
-  const post = requirePost(postId)
-
-  if (post.status === status) {
-    return
-  }
-
-  if (status === 'published') {
-    await publishBlogPost(postId)
-    return
-  }
-
-  posts = posts.map((currentPost) => {
-    if (currentPost.id !== postId) {
-      return currentPost
-    }
-
-    const { publishedAt: _publishedAt, ...rest } = currentPost
-    return { ...rest, status: 'draft' }
-  })
-
-  emitChange()
 }
 
 export async function deleteBlogPost(postId: string): Promise<void> {
   requirePost(postId)
   posts = posts.filter((post) => post.id !== postId)
-  emitChange()
 }

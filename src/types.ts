@@ -1,5 +1,9 @@
 import type { ZodTypeAny, z } from 'zod'
 
+export interface WebMcpToolAnnotations {
+  readOnlyHint?: boolean
+}
+
 // Typed identity — injected into hook, threads z.infer<TInput> into callbacks
 export type FnHelper<TInput extends ZodTypeAny> = <TReturn>(
   cb: (input: z.infer<TInput>) => TReturn
@@ -13,6 +17,7 @@ export interface ActionDefinition<
 > {
   id: string
   description: string
+  annotations?: WebMcpToolAnnotations
   input: TInput
   output: TOutput
   key: readonly [string]
@@ -33,6 +38,11 @@ export interface StriderRouteLike {
   id?: string
   path?: string
   fullPath?: string
+  options?: {
+    id?: string
+    path?: string
+    fullPath?: string
+  }
 }
 
 export type RouteActionsShape = Record<

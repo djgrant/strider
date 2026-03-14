@@ -1,17 +1,19 @@
 import { Link } from '@tanstack/react-router'
-import { useRegisteredWebMcpToolNames, useWebMcpAvailable } from '../webmcp'
+import type { ConnectionDefinition } from '../../../../src/types'
+import { useConnection } from '../../../../src/index'
+import { useRegisteredWebMcpToolNames, useWebMcpAvailable } from '../../../../src/index'
 
-export function Home() {
+export function HomePage({ connections }: { connections: { openPosts: ConnectionDefinition } }) {
   const isAvailable = useWebMcpAvailable()
   const tools = useRegisteredWebMcpToolNames()
+  const openPosts = useConnection(connections.openPosts)
 
   return (
     <main className="container">
       <div className="card">
         <h1>Strider WebMCP Demo</h1>
         <p className="muted">
-          A minimal TanStack Router app that registers route-local WebMCP tools so agents can
-          navigate and mutate state.
+          A minimal TanStack Router app that decorates routes with Strider semantics and exposes them to WebMCP.
         </p>
 
         <div className="grid">
@@ -23,10 +25,6 @@ export function Home() {
               ) : (
                 <span className="status warn">Unavailable</span>
               )}
-            </p>
-            <p className="muted">
-              If unavailable, follow the WebMCP spec + Chrome guide you linked to enable the
-              experimental API in your browser.
             </p>
           </div>
 
@@ -47,11 +45,18 @@ export function Home() {
         </div>
 
         <div className="actions">
-          <Link to="/posts" className="button primary">
+          <button type="button" className="button primary" onClick={openPosts.navigate}>
             Open Posts
+          </button>
+          <Link to="/__strider/map" className="button">
+            Strider Map
+          </Link>
+          <Link to="/__strider/mcp" className="button">
+            MCP Resource
           </Link>
         </div>
       </div>
     </main>
   )
 }
+

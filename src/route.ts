@@ -29,11 +29,17 @@ function getRouteIdentity(route: StriderRouteLike | string): string {
     return route
   }
 
-  const routeId = route.id ?? route.fullPath ?? route.path
+  const routeId =
+    route.id ??
+    route.options?.id ??
+    route.fullPath ??
+    route.options?.fullPath ??
+    route.path ??
+    route.options?.path
 
   if (!routeId) {
     throw new Error(
-      'Strider could not derive a route identity. Expected route.id, route.fullPath, or route.path.'
+      'Strider could not derive a route identity. Expected route.id/options.id, route.fullPath/options.fullPath, or route.path/options.path.'
     )
   }
 
@@ -45,7 +51,7 @@ function getRoutePath(route: StriderRouteLike | string): string | undefined {
     return route.startsWith('/') ? route : undefined
   }
 
-  return route.fullPath ?? route.path
+  return route.fullPath ?? route.options?.fullPath ?? route.path ?? route.options?.path
 }
 
 function normalizeConnection<TParams extends ZodTypeAny>(

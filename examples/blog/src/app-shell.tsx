@@ -1,21 +1,17 @@
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { useEffect } from 'react'
-import { setNavigate } from './navigation'
-import { BlogWebMcp, useRegisteredWebMcpToolNames, useWebMcpAvailable } from './webmcp'
+import { Link, Outlet } from '@tanstack/react-router'
+import {
+  StriderWebMcp,
+  useRegisteredWebMcpToolNames,
+  useWebMcpAvailable,
+} from '../../../src/index'
 
 export function BlogAppShell() {
-  const navigate = useNavigate()
   const isAvailable = useWebMcpAvailable()
   const tools = useRegisteredWebMcpToolNames()
 
-  useEffect(() => {
-    setNavigate(navigate)
-    return () => setNavigate(null)
-  }, [navigate])
-
   return (
     <>
-      <BlogWebMcp />
+      <StriderWebMcp namespace="blog" />
 
       <header className="container">
         <div className="topbar">
@@ -36,3 +32,4 @@ export function BlogAppShell() {
     </>
   )
 }
+
