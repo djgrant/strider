@@ -159,9 +159,10 @@ Connections include a resolved `toPath` when Strider can derive the destination 
 
 The repo includes a runnable example in [`examples/blog`](/Users/coder/Repos/ai-experiments/strider/examples/blog):
 
-- [`examples/blog/src/routes/posts.tsx`](/Users/coder/Repos/ai-experiments/strider/examples/blog/src/routes/posts.tsx) decorates TanStack routes with actions and connections
+- [`examples/blog/vite.config.ts`](/Users/coder/Repos/ai-experiments/strider/examples/blog/vite.config.ts) enables TanStack Router file-based routing and generates [`examples/blog/src/routeTree.gen.ts`](/Users/coder/Repos/ai-experiments/strider/examples/blog/src/routeTree.gen.ts)
+- [`examples/blog/src/routes/posts.index.tsx`](/Users/coder/Repos/ai-experiments/strider/examples/blog/src/routes/posts.index.tsx) (and friends in `examples/blog/src/routes/`) decorate file-routes with actions and connections
 - [`examples/blog/src/app-shell.tsx`](/Users/coder/Repos/ai-experiments/strider/examples/blog/src/app-shell.tsx) mounts `StriderWebMcp({ namespace: 'blog' })` to register tools via `navigator.modelContext`
-- [`examples/blog/src/pages/posts/*`](/Users/coder/Repos/ai-experiments/strider/examples/blog/src/pages/posts) consumes actions/connections via route wrapper components
+- route components consume actions/connections directly via `Route.useActions()` / `Route.useConnections()` (no prop drilling)
 
 The WebMCP layer exposes one tool per Strider action/connection:
 

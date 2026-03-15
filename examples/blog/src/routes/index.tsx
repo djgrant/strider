@@ -1,12 +1,27 @@
-import { Link } from '@tanstack/react-router'
-import type { ConnectionDefinition } from '../../../../src/types'
-import { useConnection } from '../../../../src/index'
-import { useRegisteredWebMcpToolNames, useWebMcpAvailable } from '../../../../src/index'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { useConnection, useRegisteredWebMcpToolNames, useWebMcpAvailable, withStriderRoute } from '../../../../src/index'
 
-export function HomePage({ connections }: { connections: { openPosts: ConnectionDefinition } }) {
+export const Route = createFileRoute('/')({
+  component: HomeRoute,
+})
+
+const StriderRoute = withStriderRoute(Route, {
+  description: 'Landing page for the demo app',
+  connections: {
+    openPosts: {
+      id: 'posts.open_list',
+      to: '/posts/',
+      relation: 'open',
+      description: 'Open the posts list page in the UI.',
+    },
+  },
+})
+
+function HomeRoute() {
   const isAvailable = useWebMcpAvailable()
   const tools = useRegisteredWebMcpToolNames()
-  const openPosts = useConnection(connections.openPosts)
+  const { openPosts } = StriderRoute.useConnections()
+  const openPostsLink = useConnection(openPosts)
 
   return (
     <main className="container">
@@ -45,7 +60,7 @@ export function HomePage({ connections }: { connections: { openPosts: Connection
         </div>
 
         <div className="actions">
-          <button type="button" className="button primary" onClick={openPosts.navigate}>
+          <button type="button" className="button primary" onClick={openPostsLink.navigate}>
             Open Posts
           </button>
           <Link to="/__strider/map" className="button">
@@ -59,4 +74,3 @@ export function HomePage({ connections }: { connections: { openPosts: Connection
     </main>
   )
 }
-

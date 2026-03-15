@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import type { ActionDefinition, ConnectionDefinition, RouteSemantics } from './types.js'
 import { serializeZodSchema } from './schema.js'
@@ -66,7 +66,29 @@ export function useWebMcpAvailable(): boolean {
   return Boolean(getModelContext())
 }
 
-export function useWebMcpTool(tool: WebMcpTool, deps: readonly unknown[]): void {
+export function useWebMcpTool(tool: WebMcpTool): void
+export function useWebMcpTool(tool: WebMcpTool, deps: readonly unknown[]): void
+export function useWebMcpTool(tool: WebMcpTool, _deps?: readonly unknown[]): void {
+  const executeRef = useRef(tool.execute)
+  executeRef.current = tool.execute
+
+  const stableToolRef = useRef<WebMcpTool | null>(null)
+
+  if (!stableToolRef.current || stableToolRef.current.name !== tool.name) {
+    stableToolRef.current = {
+      ...tool,
+      execute: async (args, client) => executeRef.current(args, client),
+    }
+  } else {
+    stableToolRef.current.description = tool.description
+    stableToolRef.current.inputSchema = tool.inputSchema
+    if (tool.annotations) {
+      stableToolRef.current.annotations = tool.annotations
+    } else {
+      delete stableToolRef.current.annotations
+    }
+  }
+
   useEffect(() => {
     const modelContext = getModelContext()
 
@@ -74,21 +96,26 @@ export function useWebMcpTool(tool: WebMcpTool, deps: readonly unknown[]): void 
       return
     }
 
-    modelContext.registerTool(tool)
-    registeredToolNames.add(tool.name)
+    const stableTool = stableToolRef.current
+    if (!stableTool) {
+      return
+    }
+
+    modelContext.registerTool(stableTool)
+    registeredToolNames.add(stableTool.name)
     emitToolChange()
 
     return () => {
       try {
-        modelContext.unregisterTool(tool.name)
+        modelContext.unregisterTool(stableTool.name)
       } catch {
         // ignore
       }
 
-      registeredToolNames.delete(tool.name)
+      registeredToolNames.delete(stableTool.name)
       emitToolChange()
     }
-  }, deps)
+  }, [tool.name])
 }
 
 function emptyObjectSchema(): WebMcpToolSchema {
@@ -148,7 +175,7 @@ function StriderActionTool({
     }
   }, [namespace, action.id, action.description, action.input, action.annotations, execute])
 
-  useWebMcpTool(tool, [tool.name, tool.description, tool.execute])
+  useWebMcpTool(tool)
   return null
 }
 
@@ -189,7 +216,7 @@ function StriderConnectionTool({
     navigate,
   ])
 
-  useWebMcpTool(tool, [tool.name, tool.description, tool.execute])
+  useWebMcpTool(tool)
   return null
 }
 
@@ -216,8 +243,8 @@ function StriderMapTools({ namespace }: { namespace: string }) {
     }
   }, [namespace, router])
 
-  useWebMcpTool(mapTool, [mapTool.name, mapTool.execute])
-  useWebMcpTool(mcpTool, [mcpTool.name, mcpTool.execute])
+  useWebMcpTool(mapTool)
+  useWebMcpTool(mcpTool)
 
   return null
 }
